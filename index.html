@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dino Run Clone</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: 'Courier New', Courier, monospace; background-color: #f7f7f7; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        canvas { border-bottom: 2px solid #535353; background-color: #fff; }
+        .info { position: absolute; top: 10px; text-align: center; width: 100%; color: #535353; }
+    </style>
+</head>
+<body>
+
+<div class="info">Premi SPAZIO per saltare</div>
+<canvas id="gameCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Dimensioni canvas
+    canvas.width = 800;
+    canvas.height = 200;
+
+    // Variabili di gioco
+    let punteggio = 0;
+    let giocoAttivo = true;
+    let velocitaGioco = 5;
+
+    // Oggetto Dinosauro
+    const dino = {
+        x: 50,
+        y: 150,
+        width: 40,
+        height: 40,
+        color: '#535353',
+        dy: 0,
+        jumpForce: 12,
+        gravity: 0.6,
+        grounded: false,
+        draw() {
+            ctx.fillStyle = this.color;
+            ctx.fillRect(this.x, this.y, this.width, this.height);
+        }
+    };
+
+    // Array ostacoli (cactus)
+    const ostacoli = [];
+
+    function generaOstacolo() {
+        let size = Math.random() * (50 - 20) + 20;
+        ostacoli.push({
+            x: canvas.width,
+            y: canvas.height - size,
+            width: 20,
+            height: size,
+            color: '#ff4d4d'
+        });
+    }
+
+    // Gestione input
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && dino.grounded) {
+            dino.dy = -dino.jumpForce;
+            dino.grounded = false;
+        }
+        if (e.code === 'Space' && !giocoAttivo) {
+            resetGioco();
+        }
+    });
+
+    function resetGioco() {
+        punteggio = 0;
+        ostacoli.length = 0;
+        velocitaGioco = 5;
+        giocoAttivo = true;
+        update();
+    }
+
+    function update() {
+        if (!giocoAttivo) return;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Fisica Dinosauro
+        dino.dy += dino.gravity;
+        dino.y += dino.dy;
+
+        if (dino.y + dino.height > canvas.height) {
+            dino.y = canvas.height - dino.height;
+            dino.dy = 0;
+            dino.grounded = true;
+        }
+
+        dino.draw();
+
+        // Gestione Ostacoli
+        if (Math.random() < 0.02) {
+            if (ostacoli.length === 0 || ostacoli[ostacoli.length - 1].x < canvas.width - 250) {
+                generaOstacolo();
+            }
+        }
+
+        for (let i = ostacoli.length - 1; i >= 0; i--) {
+            let o = ostacoli[i];
+            o.x -= velocitaGioco;
+
+            ctx.fillStyle = o.color;
+            ctx.fillRect(o.x, o.y, o.width, o.height);
+
+            // Collisione
+            if (dino.x < o.x + o.width &&
+                dino.x + dino.width > o.x &&
+                dino.y < o.y + o.height &&
+                dino.y + dino.height > o.y) {
+                giocoAttivo = false;
+                ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                ctx.fillRect(0,0, canvas.width, canvas.height);
+                ctx.fillStyle = 'white';
+                ctx.font = '30px Arial';
+                ctx.fillText('GAME OVER - Spazio per ripartire', canvas.width/2 - 200, canvas.height/2);
+            }
+
+            if (o.x + o.width < 0) {
+                ostacoli.splice(i, 1);
+                punteggio++;
+                if (punteggio % 5 === 0) velocitaGioco += 0.2; // Aumenta difficoltà
+            }
+        }
+
+        // Disegna Punteggio
+        ctx.fillStyle = '#535353';
+        ctx.font = '20px Arial';
+        ctx.fillText(`Punti: ${punteggio}`, 700, 30);
+
+        requestAnimationFrame(update);
+    }
+
+    update();
+</script>
+
+</body>
+</html>
